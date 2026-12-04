@@ -63,7 +63,9 @@ npm install
 npm run dev
 ```
 
-**Live:** [https://credgate-smoky.vercel.app](https://credgate-smoky.vercel.app)
+**Repo:** [https://github.com/surenkotian/credgate](https://github.com/surenkotian/credgate)  
+**Live:** [https://credgate-smoky.vercel.app](https://credgate-smoky.vercel.app)  
+**Demo recording:** [`CredGate_demo.webm`](./CredGate_demo.webm) in this repo  
 
 Local: [http://localhost:3000](http://localhost:3000).
 

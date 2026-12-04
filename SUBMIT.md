@@ -3,8 +3,9 @@
 **Due:** Saturday 5 Dec 2026, **6:00pm**  
 **Send:** live link (or repo) + screen recording + README
 
+Repo: **https://github.com/surenkotian/credgate**  
 Live app: **https://credgate-smoky.vercel.app**  
-README: **`README.md`** (this folder)
+README: **https://github.com/surenkotian/credgate/blob/main/README.md**
 
 ---
 
@@ -51,8 +52,8 @@ Optional: GitHub repo of `cred_serv` (exclude `web/node_modules`, `web/.next`, `
 
 > Hi Vivek — CredGate submission for the founding engineer build test.  
 >  
+> **Repo / README:** https://github.com/surenkotian/credgate  
 > **Live:** https://credgate-smoky.vercel.app  
-> **README:** [attach or repo link]  
-> **Recording:** [link]  
+> **Recording:** CredGate_demo.webm in the repo (or attach)  
 >  
 > CredGate is a pre-dispatch credit gate for Indian distributors on udhaar (ALLOW / HOLD / ESCALATE from party ledger + order). LLM calls go through Prune (my AI gateway). Happy to walk through live inputs on the call.
