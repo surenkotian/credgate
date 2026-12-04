@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f3efe6;
+  --bg-accent: #e7edf2;
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --line: #cfc6b6;
+  --panel: #fffdf8;
+  --allow: #1f6b4a;
+  --allow-bg: #e4f3eb;
+  --hold: #9a3412;
+  --hold-bg: #fde8dc;
+  --escalate: #854d0e;
+  --escalate-bg: #fef3c7;
+  --brand: #0f3d4c;
+  --brand-soft: #d9e8ed;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 10% -10%, var(--bg-accent), transparent),
+    linear-gradient(180deg, #efe8da 0%, var(--bg) 45%, #e8eef2 100%);
+  color: var(--ink);
+  font-family: var(--font-display), "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+
+.panel {
+  background: color-mix(in srgb, var(--panel) 92%, white);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+}
+
+.decision-ALLOW {
+  background: var(--allow-bg);
+  color: var(--allow);
+  border-color: color-mix(in srgb, var(--allow) 35%, white);
+}
+
+.decision-HOLD {
+  background: var(--hold-bg);
+  color: var(--hold);
+  border-color: color-mix(in srgb, var(--hold) 35%, white);
+}
+
+.decision-ESCALATE {
+  background: var(--escalate-bg);
+  color: var(--escalate);
+  border-color: color-mix(in srgb, var(--escalate) 35%, white);
+}
+
+textarea,
+input {
+  font: inherit;
+}
+
+textarea:focus,
+input:focus,
+button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 55%, white);
+  outline-offset: 2px;
+}
+
+@keyframes credgate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes credgate-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes credgate-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.credgate-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid color-mix(in srgb, var(--brand) 25%, white);
+  border-top-color: var(--brand);
+  border-radius: 9999px;
+  animation: credgate-spin 0.7s linear infinite;
+}
+
+.credgate-spinner-lg {
+  width: 2rem;
+  height: 2rem;
+  border-width: 3px;
+}
+
+.credgate-loading-bar {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--brand) 12%, white);
+}
+
+.credgate-loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--brand);
+  animation: credgate-bar 1.1s ease-in-out infinite;
+}

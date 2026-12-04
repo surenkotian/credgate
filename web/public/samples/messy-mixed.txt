@@ -1,0 +1,16 @@
+customer: Raj Hardware & Electricals Jalgaon
+from tally prime - party ledger (some columns shifted)
+As of: 03-12-2026
+
+05-09-26 INV/RH/221 Sales electricals 62,000 62,000
+20-09-26 receipt neft 30,000 agst INV/RH/221 
+01-10-26 INV/RH/240  Sales 55,500 balance ?? 
+11-10-26 CN-12 goods return damaged fans Cr 8,500
+18-10-26 INV/RH/255 48,000
+25-10-26 payment 40,000 - salesman wrote "adjust old" but not sure which bill
+08-11-26 INV/RH/270 72,300
+15-11-26 On Account 20,000 UPI
+28-11-26 INV/RH/288 35,000
+outstanding showing 2,04,300 but bill-wise does not tie - On Account mess
+credit days set 30 but many bills past due if aged by due date
+owner says they are "strategic" modern trade-ish counter, don't want to stop fully

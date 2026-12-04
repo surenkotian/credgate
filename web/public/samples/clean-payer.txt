@@ -1,0 +1,15 @@
+Party: Shree Ganesh Kirana, Nashik
+Ledger: Bill-wise outstanding (export style)
+Credit period on books: 21 days
+As of: 03-12-2026
+
+Date       Ref            Particulars                         Debit         Credit        Balance
+01-10-2026 INV-10421      Sales - FMCG carton mix             42,500.00                   42,500.00
+12-10-2026 REC-8891       NEFT HDFC - against INV-10421                     42,500.00          0.00
+18-10-2026 INV-10502      Sales - oil + atta                  38,200.00                   38,200.00
+05-11-2026 REC-9012       UPI collect - against INV-10502                   38,200.00          0.00
+10-11-2026 INV-10588      Sales - festive stock               51,000.00                   51,000.00
+28-11-2026 REC-9120       Cheque Cleared - against INV-10588                51,000.00          0.00
+02-12-2026 INV-10640      Sales - weekly indent               44,800.00                   44,800.00
+
+Notes: Pays within 15-20 days usually. No bounce in last 6 months. Current open: INV-10640 only (Rs 44,800) — due ~23-12-2026 under 21-day terms.
