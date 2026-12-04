@@ -203,7 +203,7 @@ export default function CredGateApp() {
             <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
               2. Proposed new order
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-[var(--muted)]">Order amount (₹)</span>
                 <input
@@ -224,7 +224,7 @@ export default function CredGateApp() {
                   className="rounded-md border border-[var(--line)] bg-white/80 px-3 py-2"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm">
+              <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                 <span className="text-[var(--muted)]">Order note</span>
                 <input
                   type="text"
@@ -306,7 +306,9 @@ export default function CredGateApp() {
                     ? "Recommendation: dispatch this order on credit."
                     : result.decision === "HOLD"
                       ? "Recommendation: do not load the tempo until outstanding risk is cleared."
-                      : "Recommendation: stop and get owner / senior approval."}
+                      : result.refusal
+                        ? "Recommendation: paste a real ledger."
+                        : "Recommendation: stop and get owner / senior approval."}
                 </p>
                 {result.refusal && result.refusalMessage ? (
                   <p className="mt-2 text-sm font-medium">{result.refusalMessage}</p>
@@ -410,6 +412,12 @@ export default function CredGateApp() {
                     <li>Sales total: {formatInr(summary.salesTotal)}</li>
                     <li>Receipts total: {formatInr(summary.receiptsTotal)}</li>
                     <li>Outstanding hint: {formatInr(summary.outstandingHint)}</li>
+                    <li>
+                      Open bills: {summary.openInvoiceCount}
+                      {summary.oldestOpenDate
+                        ? ` · oldest ${summary.oldestOpenDate}`
+                        : ""}
+                    </li>
                     {summary.parseWarnings.map((w) => (
                       <li key={w}>⚠ {w}</li>
                     ))}

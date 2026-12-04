@@ -43,8 +43,6 @@ The case study asks to talk to someone with this pain if you can. We couldn’t 
 
 **What that implies for CredGate:** the painful moment is not writing a limit in Tally once — it is **still shipping when the books already show trouble**. So the product answers one question at dispatch time: ALLOW / HOLD / ESCALATE from the party’s own ledger + this order.
 
-Full submit steps: see [`SUBMIT.md`](./SUBMIT.md).
-
 ---
 
 ## How to run (< 5 minutes)
@@ -102,15 +100,15 @@ One party, one order, one advisory decision.
 
 ## Cost per request (how to measure)
 
-LLM calls go through **Prune** ([withprune.com](https://www.withprune.com)) — **my own AI gateway product**, not a third-party I bolted on for the test. Each live decision returns token usage, a list-price estimate (`web/src/lib/cost.ts`), plus Prune signals (cache hit, provider, routed model, `prune_metadata` receipt). Prefer the Prune dashboard / receipt over list-price for “real” $ — especially after routing or cache.
+LLM calls go through **Prune** ([withprune.com](https://www.withprune.com)) — **my own AI gateway product**, not a third-party I bolted on for the test. Each live decision returns token usage, a list-price estimate (`web/src/lib/cost.ts`), plus safe Prune signals (cache hit, provider, routed model). Prefer the Prune dashboard over list-price for “real” $ — especially after routing or cache.
 
-Measured 2026-12-03 via `npm run smoke` (Prune → OpenAI, `gpt-4o-mini` chat completions):
+Measured 2026-12-04 via `npm run smoke` (Prune → OpenAI, `gpt-4o-mini` chat completions):
 
 | Sample | Decision | Input tokens | Output tokens | List-price est. | Prune notes |
 |---|---|---:|---:|---:|---|
-| Clean payer | **ALLOW** | 1514 | 121 | ~$0.00030 | live/openai |
-| Chronic late | **HOLD** | 1515 | 140 | ~$0.00031 | live/openai |
-| Messy | **HOLD** | 1683 | 172 | ~$0.00036 | live/openai (59d overdue on oldest open) |
+| Clean payer | **ALLOW** | 1591 | 128 | ~$0.00032 | cache |
+| Chronic late | **HOLD** | 1622 | 179 | ~$0.00035 | cache |
+| Messy | **HOLD** | 1760 | 133 | ~$0.00034 | cache (34d overdue on oldest open) |
 | Bad input | **ESCALATE** (refuse) | 0 | 0 | ~$0 | no Prune call |
 
 Bad / empty input is refused by the parser with **no model call**.
@@ -120,8 +118,8 @@ Bad / empty input is refused by the parser with **no model call**.
 ## How we tested accuracy
 
 1. **Clean payer** — sales ₹1,76,500 / receipts ₹1,31,700 / open ₹44,800 within 21-day terms → expect **ALLOW**.
-2. **Chronic late** — outstanding ₹3,35,000; oldest open **03-08-2026** ~92d overdue + bounced cheque → expect **HOLD** citing oldest bill (not Nov).
-3. **Messy mixed** — stated outstanding ₹2,04,300 (not inflated sales); oldest open overdue → **HOLD** / ESCALATE, not ALLOW.
+2. **Chronic late** — outstanding ₹3,35,000; oldest open **03-08-2026** ~93d overdue + bounced cheque → expect **HOLD** citing oldest bill (not Nov).
+3. **Messy mixed** — stated outstanding ₹2,04,300 (not inflated sales); oldest open ~34d overdue → **HOLD** / ESCALATE, not ALLOW.
 4. **Bad input** — junk → **refusal / ESCALATE**, **$0** (no model call).
 
 **How we know it’s right:** decisions must cite amounts/dates present in the sample; parser totals should roughly match the pasted numbers; ALLOW is blocked if the model marks `refusal` or `insufficient` data.
@@ -151,7 +149,7 @@ Bad / empty input is refused by the parser with **no model call**.
 | Smoke green | 2026-12-03 ~23:40 | ALLOW / HOLD / HOLD / refuse; first ageing pass |
 | Live + README polish | 2026-12-04 ~00:20–11:40 | Vercel URL, forum quotes, first demo recording |
 | Walkthrough bugfix | 2026-12-04 ~15:20–16:10 | Parser (INV refs / “bill” / outstanding narrative), age on oldest unpaid + bounce hints, rate limit on `/api/decide`, strip Prune receipt signatures from API, bad JSON → 400, drop `package.json` `type`/`main` so `npm run dev` works |
-| Final | 2026-12-04 ~16:10 | Re-recorded demo (HOLD cites Aug overdue + bounce; junk shows $0; ALLOW + cost line); ready to send |
+| Final polish | 2026-12-04 ~16:05 | ~2:15 demo (HOLD / junk $0 / ALLOW + cost), README smoke refresh, drop SUBMIT/instructions from repo |
 
 **Rough build time:** ~8–9 focused hours across Dec 3 evening–Dec 4 (self-reported).
 
@@ -169,9 +167,9 @@ Bad / empty input is refused by the parser with **no model call**.
 ## Repo layout
 
 ```
-cred_serv/
+credgate/
   README.md
-  instructions.md
+  CredGate_demo.webm
   CredServ_Founding_Engineer_Case_Study.pdf
   web/                 ← runnable app
     src/app/api/decide
