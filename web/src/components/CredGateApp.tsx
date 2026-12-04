@@ -397,7 +397,7 @@ export default function CredGateApp() {
                         : ""
                     }`
                   : result.refusal
-                    ? " · no model call"
+                    ? " · no model call · $0"
                     : ""}
               </p>
 

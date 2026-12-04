@@ -17,9 +17,11 @@ export type LedgerSummary = {
   receiptsTotal: number;
   outstandingHint?: number;
   oldestOpenDate?: string;
+  newestOpenDate?: string;
   openInvoiceCount: number;
   lines: ParsedLine[];
   parseWarnings: string[];
+  riskHints: string[];
   isUsable: boolean;
   refuseReason?: string;
 };
@@ -52,12 +54,11 @@ export type GateResult = {
     totalTokens: number;
   };
   estimatedCostUsd: number;
-  /** Via withprune.com gateway when the model was called */
+  /** Safe Prune signals only — no receipt signatures */
   prune?: {
     cacheHit: boolean | null;
     provider: string | null;
     routedModel: string | null;
     costSavedHeader: string | null;
-    metadata: Record<string, unknown> | null;
   };
 };

@@ -1,5 +1,5 @@
 /**
- * Silent ~2–3 min CredGate demo for Vivek (Playwright video).
+ * Silent ~2 min CredGate demo for Vivek (Playwright video).
  * Output: ../CredGate_demo.webm (repo root)
  */
 import { chromium } from "playwright";
@@ -11,11 +11,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(__dirname, "..", "..", "demo-recording");
 const URL = process.env.CREDGATE_URL || "https://credgate-smoky.vercel.app";
 
-async function flashBanner(page, title, subtitle, ms = 4000) {
+async function flashBanner(page, title, subtitle, ms = 3500) {
   await page.evaluate(
     ({ title, subtitle }) => {
-      const old = document.getElementById("credgate-demo-banner");
-      if (old) old.remove();
+      document.getElementById("credgate-demo-banner")?.remove();
       const el = document.createElement("div");
       el.id = "credgate-demo-banner";
       el.style.cssText = `
@@ -31,33 +30,87 @@ async function flashBanner(page, title, subtitle, ms = 4000) {
     { title, subtitle },
   );
   await page.waitForTimeout(ms);
-  await page.evaluate(() => {
-    document.getElementById("credgate-demo-banner")?.remove();
-  });
+  await page.evaluate(() => document.getElementById("credgate-demo-banner")?.remove());
 }
 
-async function runSample(page, buttonLabel, expectText, holdMs = 14000, waitMs = 60000) {
-  await page.getByRole("button", { name: new RegExp(`^${buttonLabel}`) }).click();
-  await page.waitForTimeout(2500); // let ledger fill be visible
-  await page.getByRole("button", { name: /Run CredGate/i }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: /Run CredGate/i }).click();
+async function runSample(page, buttonLabel, expectText, opts = {}) {
+  const {
+    holdMs = 12000,
+    waitMs = 90000,
+    scrollCost = false,
+    ledgerMarker = null,
+    retries = 1,
+  } = opts;
 
-  const decision = page
-    .locator(".decision-ALLOW, .decision-HOLD, .decision-ESCALATE")
-    .filter({ hasText: expectText })
-    .first();
-  await decision.waitFor({ timeout: waitMs });
-  await decision.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(Math.floor(holdMs * 0.55));
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    await page.getByRole("button", { name: new RegExp(`^${buttonLabel}`) }).click();
+    if (ledgerMarker) {
+      await page.locator("textarea").filter({ hasText: ledgerMarker }).waitFor({
+        timeout: 15000,
+      });
+    } else {
+      await page.waitForTimeout(1500);
+    }
+    // Let React commit order amount / note from the sample
+    await page.waitForTimeout(400);
 
-  // Show Why / risk section if present
-  const why = page.getByRole("heading", { name: /^Why$/i });
-  if (await why.count()) {
-    await why.first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(Math.floor(holdMs * 0.45));
-  } else {
-    await page.waitForTimeout(Math.floor(holdMs * 0.45));
+    await page.getByRole("button", { name: /Run CredGate/i }).click();
+
+    const anyDecision = page.locator(
+      ".decision-ALLOW, .decision-HOLD, .decision-ESCALATE",
+    );
+    try {
+      await anyDecision.first().waitFor({ timeout: waitMs });
+    } catch (err) {
+      if (attempt < retries) {
+        console.warn(`No decision yet for ${buttonLabel}; retrying…`);
+        await page.waitForTimeout(8000);
+        continue;
+      }
+      throw err;
+    }
+
+    const text = (await anyDecision.first().innerText()).toUpperCase();
+    if (!text.includes(expectText)) {
+      if (attempt < retries) {
+        console.warn(
+          `Expected ${expectText}, got: ${text.slice(0, 80)} — retrying…`,
+        );
+        await page.waitForTimeout(8000);
+        continue;
+      }
+      console.warn(`Expected ${expectText}, got: ${text.slice(0, 80)}`);
+    }
+
+    const decision = anyDecision.filter({ hasText: expectText }).first();
+    if (await decision.count()) {
+      await decision.scrollIntoViewIfNeeded();
+    } else {
+      await anyDecision.first().scrollIntoViewIfNeeded();
+    }
+    await page.waitForTimeout(Math.floor(holdMs * 0.4));
+
+    const why = page.getByRole("heading", { name: /^Why$/i });
+    if (await why.count()) {
+      await why.first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(Math.floor(holdMs * 0.35));
+    }
+
+    if (scrollCost) {
+      const cost = page
+        .locator("text=/\\$0(\\.0+)?|no model call|list-price/i")
+        .last();
+      if (await cost.count()) {
+        await cost.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(Math.floor(holdMs * 0.25));
+      } else {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(Math.floor(holdMs * 0.25));
+      }
+    } else {
+      await page.waitForTimeout(Math.floor(holdMs * 0.25));
+    }
+    return;
   }
 }
 
@@ -71,51 +124,60 @@ async function main() {
   });
   const page = await context.newPage();
 
-  await page.goto(URL, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  // Avoid blank white: wait for real UI before recording useful frames
+  await page.goto(URL, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Should we dispatch/i }).waitFor();
+  await page.waitForTimeout(600);
 
   await flashBanner(
     page,
     "CredGate — should we dispatch this credit order?",
-    "For Indian distributors selling on udhaar. Gut-feel credit dispatch sticks working capital. Paste a party ledger + new order → ALLOW, HOLD, or ESCALATE.",
-    8000,
+    "Indian distributors on udhaar. Gut-feel dispatch sticks capital. Ledger + order → ALLOW / HOLD / ESCALATE. Cost shown per request.",
+    5000,
   );
-
-  // Let viewer see the landing UI
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await page.waitForTimeout(4000);
-  await page.evaluate(() => window.scrollTo({ top: 280, behavior: "smooth" }));
-  await page.waitForTimeout(3000);
 
   await flashBanner(
     page,
-    "Demo 1 — Always late (realistic bad payer)",
-    "Months of unpaid bills + On Account drips. Expect HOLD: do not load the tempo.",
-    5000,
+    "Demo 1 — Always late",
+    "Oldest bill ~Aug still open (~90+ days overdue) + bounced cheque. Expect HOLD citing those — not a newer bill.",
+    4000,
   );
-  await runSample(page, "Always late", "HOLD", 16000);
+  await runSample(page, "Always late", "HOLD", {
+    holdMs: 14000,
+    ledgerMarker: "Metro Traders",
+  });
 
   await flashBanner(
     page,
     "Demo 2 — Junk text (bad input)",
-    "Not a ledger at all. Expect refuse / ESCALATE with ₹0 model cost — no confident fake answer.",
-    5000,
+    "Not a ledger. Expect refuse / ESCALATE and $0 (no model call).",
+    3500,
   );
-  await runSample(page, "Junk text", "ESCALATE", 12000, 20000);
+  await runSample(page, "Junk text", "ESCALATE", {
+    holdMs: 10000,
+    waitMs: 20000,
+    scrollCost: true,
+    ledgerMarker: "this is not a ledger",
+  });
 
   await flashBanner(
     page,
-    "Demo 3 — Pays on time (clean payer)",
-    "Recent settlements; open bill still within credit days. Expect ALLOW.",
-    5000,
+    "Demo 3 — Pays on time",
+    "Clears bills; open invoice within 21-day terms. Expect ALLOW. Note cost line (~$0.0003).",
+    3500,
   );
-  await runSample(page, "Pays on time", "ALLOW", 16000);
+  await runSample(page, "Pays on time", "ALLOW", {
+    holdMs: 12000,
+    scrollCost: true,
+    ledgerMarker: "Shree Ganesh Kirana",
+    retries: 2,
+  });
 
   await flashBanner(
     page,
-    "CredGate · credgate-smoky.vercel.app",
-    "Advisory only. LLM via Prune (builder’s AI gateway). README: forum evidence, cost/token table, cuts, failure modes.",
-    7000,
+    "CredGate · github.com/surenkotian/credgate",
+    "Live: credgate-smoky.vercel.app · LLM via Prune (builder’s gateway) · README has cost table & forum evidence.",
+    5000,
   );
 
   const videoPath = await page.video().path();

@@ -60,7 +60,8 @@ Rules:
 - ALLOW when payment behaviour looks disciplined (recent bills cleared on/near terms), one or few open invoices still within credit period, and the new order is similar to recent settled ticket sizes. Example: one open bill from yesterday under 21-day terms + history of clearing → ALLOW.
 - HOLD when bills are clearly past credit period (especially 60+ days overdue), rising unpaid stack, bounced instruments, or new order would push unsafe exposure on a bad payer. Prefer HOLD over ESCALATE when overdue risk is obvious.
 - ESCALATE when mixed signals, On Account mess without clear ageing, or owner/relationship override is likely — but still decide. Use refusal only when the ledger is unusable.
-- CRITICAL: outstanding balance ≠ overdue. Always trust ageing.explanation / withinCreditTerms / daysOverdue for date math (do not re-parse DD-MM-YYYY yourself). If withinCreditTerms is true, that open bill is NOT overdue.
+- CRITICAL: outstanding balance ≠ overdue. Age on ageing.oldestOpenBillDate / daysOverdue / explanation — NEVER on the newest bill alone. If daysOverdue > 0, HOLD reasons MUST name that oldest bill date and overdue days.
+- If riskHints mention a bounced/returned cheque, include that in riskFlags and reasons.
 - Set refusal=true ONLY when dataQuality is insufficient (junk, empty, or not parseable as accounts).
 - Cite concrete INR amounts and dates from the provided summary — do not invent invoices.
 - Be blunt and short. No legalese. No CredCheck-style public scraping claims. No collection scripts.

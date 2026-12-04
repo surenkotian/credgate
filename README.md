@@ -119,10 +119,10 @@ Bad / empty input is refused by the parser with **no model call**.
 
 ## How we tested accuracy
 
-1. **Clean payer** — recent full settlements, one open bill within 21-day terms → **ALLOW** (smoke: ALLOW; reasons cite within-terms ageing).
-2. **Chronic late** — months-old open stack, On Account drips, bounced cheque → **HOLD** (smoke: HOLD).
-3. **Messy mixed** — On Account / untied balances; deterministic ageing showed ~59d overdue → **HOLD** (acceptable vs ESCALATE; not ALLOW).
-4. **Bad input** — lorem/junk → **refusal / ESCALATE**, $0 model cost (smoke: refuse).
+1. **Clean payer** — sales ₹1,76,500 / receipts ₹1,31,700 / open ₹44,800 within 21-day terms → expect **ALLOW**.
+2. **Chronic late** — outstanding ₹3,35,000; oldest open **03-08-2026** ~92d overdue + bounced cheque → expect **HOLD** citing oldest bill (not Nov).
+3. **Messy mixed** — stated outstanding ₹2,04,300 (not inflated sales); oldest open overdue → **HOLD** / ESCALATE, not ALLOW.
+4. **Bad input** — junk → **refusal / ESCALATE**, **$0** (no model call).
 
 **How we know it’s right:** decisions must cite amounts/dates present in the sample; parser totals should roughly match the pasted numbers; ALLOW is blocked if the model marks `refusal` or `insufficient` data.
 
@@ -148,11 +148,12 @@ Bad / empty input is refused by the parser with **no model call**.
 | Start | 2026-12-03 ~19:25 | Locked CredGate topic from forum grievances |
 | First working E2E | 2026-12-03 ~19:45 | UI + `/api/decide` + samples; `npm run build` green |
 | Prune wired | 2026-12-03 ~19:50 | `api.withprune.com` (my gateway) + smoke script |
-| Smoke green | 2026-12-03 ~23:40 | ALLOW / HOLD / HOLD / refuse; ageing + chat completions |
-| UI polish + Vercel | 2026-12-04 ~00:20–11:40 | Live URL, clearer UI, forum quotes in README |
-| Final for submit | 2026-12-04 ~11:40 | Ready to send link + README; **recording still required** |
+| Smoke green | 2026-12-03 ~23:40 | ALLOW / HOLD / HOLD / refuse; first ageing pass |
+| Live + README polish | 2026-12-04 ~00:20–11:40 | Vercel URL, forum quotes, first demo recording |
+| Walkthrough bugfix | 2026-12-04 ~15:20–16:10 | Parser (INV refs / “bill” / outstanding narrative), age on oldest unpaid + bounce hints, rate limit on `/api/decide`, strip Prune receipt signatures from API, bad JSON → 400, drop `package.json` `type`/`main` so `npm run dev` works |
+| Final | 2026-12-04 ~16:10 | Re-recorded demo (HOLD cites Aug overdue + bounce; junk shows $0; ALLOW + cost line); ready to send |
 
-**Rough build time:** ~5–6 focused hours across Dec 3 evening–Dec 4 morning (self-reported; adjust if your actual clock differs).
+**Rough build time:** ~8–9 focused hours across Dec 3 evening–Dec 4 (self-reported).
 
 ---
 

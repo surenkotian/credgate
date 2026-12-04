@@ -42,16 +42,24 @@ export function parseLedgerDate(raw?: string | null): Date | null {
 }
 
 export function daysBetween(from: Date, to: Date): number {
-  const ms = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
+  const ms =
+    Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
     Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
   return Math.floor(ms / 86_400_000);
+}
+
+function formatDdMmYyyy(d: Date): string {
+  return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
 }
 
 export type AgeingHint = {
   asOfDate: string;
   creditDays: number | null;
-  latestOpenBillDate: string | null;
-  daysSinceLatestOpenBill: number | null;
+  /** Oldest unpaid bill — use this for overdue, not the newest */
+  oldestOpenBillDate: string | null;
+  newestOpenBillDate: string | null;
+  daysSinceOldestOpenBill: number | null;
+  daysSinceNewestOpenBill: number | null;
   withinCreditTerms: boolean | null;
   daysOverdue: number | null;
   explanation: string;
@@ -59,56 +67,74 @@ export type AgeingHint = {
 
 export function buildAgeingHint(opts: {
   asOf: Date;
-  latestOpenBillRaw?: string | null;
+  oldestOpenBillRaw?: string | null;
+  newestOpenBillRaw?: string | null;
   creditDays?: number | null;
 }): AgeingHint {
   const asOfDate = opts.asOf.toISOString().slice(0, 10);
   const creditDays =
-    opts.creditDays !== undefined && opts.creditDays !== null && Number.isFinite(opts.creditDays)
+    opts.creditDays !== undefined &&
+    opts.creditDays !== null &&
+    Number.isFinite(opts.creditDays)
       ? Number(opts.creditDays)
       : null;
 
-  const billDate = parseLedgerDate(opts.latestOpenBillRaw);
-  if (!billDate) {
+  const oldest = parseLedgerDate(opts.oldestOpenBillRaw);
+  const newest = parseLedgerDate(opts.newestOpenBillRaw ?? opts.oldestOpenBillRaw);
+
+  if (!oldest) {
     return {
       asOfDate,
       creditDays,
-      latestOpenBillDate: opts.latestOpenBillRaw ?? null,
-      daysSinceLatestOpenBill: null,
+      oldestOpenBillDate: opts.oldestOpenBillRaw ?? null,
+      newestOpenBillDate: opts.newestOpenBillRaw ?? null,
+      daysSinceOldestOpenBill: null,
+      daysSinceNewestOpenBill: null,
       withinCreditTerms: null,
       daysOverdue: null,
       explanation:
-        "Could not parse latest open bill date — do not invent overdue status.",
+        "Could not parse oldest open bill date — do not invent overdue status. Prefer HOLD/ESCALATE if notes mention months-old dues or bounced instruments.",
     };
   }
 
-  const daysSince = daysBetween(billDate, opts.asOf);
-  const latestOpenBillDate = `${String(billDate.getDate()).padStart(2, "0")}-${String(billDate.getMonth() + 1).padStart(2, "0")}-${billDate.getFullYear()}`;
+  const daysSinceOldest = daysBetween(oldest, opts.asOf);
+  const daysSinceNewest = newest ? daysBetween(newest, opts.asOf) : null;
+  const oldestOpenBillDate = formatDdMmYyyy(oldest);
+  const newestOpenBillDate = newest ? formatDdMmYyyy(newest) : null;
 
   if (creditDays === null) {
     return {
       asOfDate,
       creditDays: null,
-      latestOpenBillDate,
-      daysSinceLatestOpenBill: daysSince,
+      oldestOpenBillDate,
+      newestOpenBillDate,
+      daysSinceOldestOpenBill: daysSinceOldest,
+      daysSinceNewestOpenBill: daysSinceNewest,
       withinCreditTerms: null,
       daysOverdue: null,
-      explanation: `Open bill is ${daysSince} day(s) old as of ${asOfDate}; credit days not provided so overdue is unknown.`,
+      explanation: `Oldest open bill dated ${oldestOpenBillDate} is ${daysSinceOldest} day(s) old as of ${asOfDate}; credit days not provided so overdue is unknown. Do not treat a newer bill as the ageing basis.`,
     };
   }
 
-  const daysOverdue = Math.max(0, daysSince - creditDays);
+  const daysOverdue = Math.max(0, daysSinceOldest - creditDays);
   const withinCreditTerms = daysOverdue === 0;
+
+  const newestNote =
+    newestOpenBillDate && newestOpenBillDate !== oldestOpenBillDate
+      ? ` Newest open bill ${newestOpenBillDate} is ${daysSinceNewest} day(s) old (ignore for overdue — age on oldest).`
+      : "";
 
   return {
     asOfDate,
     creditDays,
-    latestOpenBillDate,
-    daysSinceLatestOpenBill: daysSince,
+    oldestOpenBillDate,
+    newestOpenBillDate,
+    daysSinceOldestOpenBill: daysSinceOldest,
+    daysSinceNewestOpenBill: daysSinceNewest,
     withinCreditTerms,
     daysOverdue,
     explanation: withinCreditTerms
-      ? `Open bill dated ${latestOpenBillDate} is ${daysSince} day(s) old with ${creditDays}-day terms → STILL WITHIN TERMS (not overdue).`
-      : `Open bill dated ${latestOpenBillDate} is ${daysSince} day(s) old with ${creditDays}-day terms → ${daysOverdue} day(s) OVERDUE.`,
+      ? `Oldest open bill dated ${oldestOpenBillDate} is ${daysSinceOldest} day(s) old with ${creditDays}-day terms → STILL WITHIN TERMS (not overdue).${newestNote}`
+      : `Oldest open bill dated ${oldestOpenBillDate} is ${daysSinceOldest} day(s) old with ${creditDays}-day terms → ${daysOverdue} day(s) OVERDUE. Cite this oldest bill in HOLD reasons — not a newer within-terms invoice.${newestNote}`,
   };
 }

@@ -4,6 +4,7 @@ import { buildAgeingHint } from "@/lib/ageing";
 import { estimateCostUsd, MODEL_ID } from "@/lib/cost";
 import { parseLedgerText } from "@/lib/parse-ledger";
 import { createPruneClient, emptyPruneCapture } from "@/lib/prune";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { gateDecisionSchema, SYSTEM_PROMPT } from "@/lib/schema";
 import type { GateResult } from "@/lib/types";
 
@@ -17,8 +18,28 @@ type Body = {
 };
 
 export async function POST(req: Request) {
+  const limited = rateLimit(clientKey(req), 20, 60_000);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${limited.retryAfterSec}s.` },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limited.retryAfterSec) },
+      },
+    );
+  }
+
+  let body: Body;
   try {
-    const body = (await req.json()) as Body;
+    body = (await req.json()) as Body;
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body. Send { ledgerText, orderAmountInr, ... }." },
+      { status: 400 },
+    );
+  }
+
+  try {
     const ledgerText = (body.ledgerText ?? "").trim();
     const orderAmountInr = Number(body.orderAmountInr);
     const orderNote = (body.orderNote ?? "").trim();
@@ -88,21 +109,17 @@ export async function POST(req: Request) {
       ? requestedCreditDays
       : null;
 
-    // Prefer the newest sale line as the open bill date when outstanding > 0.
-    const latestSaleDate =
-      [...summary.lines]
-        .reverse()
-        .find((l) => (l.debit ?? 0) > 0)?.date ?? summary.oldestOpenDate;
-
     const ageing = buildAgeingHint({
       asOf: new Date(),
-      latestOpenBillRaw: latestSaleDate,
+      oldestOpenBillRaw: summary.oldestOpenDate,
+      newestOpenBillRaw: summary.newestOpenDate,
       creditDays,
     });
 
     const userPayload = {
       ageing,
-      note: "Trust ageing.explanation for overdue math. outstandingHint is balance owed, not overdue by itself.",
+      riskHints: summary.riskHints,
+      note: "Age on oldestOpenBillDate / daysOverdue. Include bounced-cheque riskHints in HOLD reasons. outstandingHint is balance owed, not overdue by itself.",
       proposedOrder: {
         amountInr: orderAmountInr,
         note: orderNote || null,
@@ -114,6 +131,7 @@ export async function POST(req: Request) {
         receiptsTotal: summary.receiptsTotal,
         outstandingHint: summary.outstandingHint ?? null,
         oldestOpenDate: summary.oldestOpenDate ?? null,
+        newestOpenDate: summary.newestOpenDate ?? null,
         openInvoiceCount: summary.openInvoiceCount,
         parseWarnings: summary.parseWarnings,
         lineCount: summary.lineCount,
@@ -124,7 +142,6 @@ export async function POST(req: Request) {
     const capture = emptyPruneCapture();
     const prune = createPruneClient(capture);
 
-    // Use chat completions — Prune does not support OpenAI /v1/responses yet.
     const { object, usage } = await generateObject({
       model: prune.chat(MODEL_ID),
       schema: gateDecisionSchema,
@@ -137,7 +154,6 @@ export async function POST(req: Request) {
     const outputTokens = usage.outputTokens ?? 0;
     const totalTokens = usage.totalTokens ?? inputTokens + outputTokens;
 
-    // Hard safety: never ALLOW on model refusal / insufficient
     let decision = object.decision;
     let refusal = object.refusal;
     if (object.dataQuality === "insufficient" || object.refusal) {
@@ -157,6 +173,14 @@ export async function POST(req: Request) {
         ? capture.metadata.routed_model
         : null);
 
+    // Merge parser risk hints into flags if model omitted them
+    const riskFlags = [...object.riskFlags];
+    for (const hint of summary.riskHints) {
+      if (!riskFlags.some((f) => f.toLowerCase().includes(hint.slice(0, 12).toLowerCase()))) {
+        riskFlags.push(hint);
+      }
+    }
+
     const result: GateResult = {
       decision,
       confidence: object.confidence,
@@ -166,7 +190,7 @@ export async function POST(req: Request) {
       currentExposureInr: currentExposure,
       proposedOrderInr: orderAmountInr,
       exposureAfterOrderInr: exposureAfter,
-      riskFlags: object.riskFlags,
+      riskFlags: riskFlags.slice(0, 8),
       reasons: object.reasons,
       checksHumanShouldDo: object.checksHumanShouldDo,
       dataQuality: object.dataQuality,
@@ -183,7 +207,6 @@ export async function POST(req: Request) {
         provider: capture.headers.provider,
         routedModel: routed,
         costSavedHeader: capture.headers.costSaved,
-        metadata: capture.metadata,
       },
     };
 

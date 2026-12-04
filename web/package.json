@@ -28,11 +28,5 @@
     "playwright": "^1.65.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
-  },
-  "description": "Runnable Next.js app for the CredServ case study.",
-  "main": "index.js",
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  }
 }
